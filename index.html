@@ -441,39 +441,6 @@
       50% { opacity: 0.85; }
     }
 
-    .gate-music-prompt {
-      position: absolute;
-      left: 50%;
-      bottom: 42px;
-      transform: translateX(-50%) translateY(8px);
-      z-index: 116;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 18px;
-      border-radius: 999px;
-      border: 1px solid rgba(230, 204, 160, 0.6);
-      background: rgba(24, 28, 21, 0.62);
-      color: #f4e2bc;
-      font-family: "Montserrat", sans-serif;
-      font-size: 10.5px;
-      font-weight: 500;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      cursor: pointer;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.45s ease, transform 0.45s ease, background 0.3s ease;
-      -webkit-backdrop-filter: blur(6px);
-      backdrop-filter: blur(6px);
-    }
-    .gate-music-prompt.show {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateX(-50%) translateY(0);
-    }
-    .gate-music-prompt:hover { background: rgba(24, 28, 21, 0.82); }
-
     .gate-overlay.opening .tap-whisper { opacity: 0; animation: none; }
     .gate-overlay.opening .gate-header { opacity: 0; transform: translateY(-6px); transition: opacity 0.65s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
 
@@ -1788,7 +1755,6 @@
       <img src="assets/wax_seal.webp" alt="Antique brass wax seal" decoding="async" />
     </button>
     <div class="tap-whisper">Tap</div>
-    <button class="gate-music-prompt" id="gateMusicPrompt" type="button">&#9834; Tap to play music</button>
 
     <div class="gate-thanks">
       <div class="ty-urdu">شکریہ</div>
@@ -2628,11 +2594,6 @@
     let musicIntent = true;
     let currentLooper = null;
 
-    const musicPrompt = document.getElementById("gateMusicPrompt");
-    function setMusicPrompt(on) {
-      if (musicPrompt) musicPrompt.classList.toggle("show", !!on);
-    }
-
     function setMusicFab(on) {
       musicPlaying = on;
       musicFab.classList.toggle("playing", on);
@@ -2653,19 +2614,16 @@
         other.stop(0.3);
         currentLooper = null;
         setMusicFab(false);
-        setMusicPrompt(false);
         return Promise.resolve(false);
       }
       other.stop(phase === "post" ? 0.4 : 0.3);
       currentLooper = next;
       return next.start().then(() => {
         setMusicFab(true);
-        setMusicPrompt(false);
         removeMusicUnlock();
         return true;
       }).catch(() => {
         setMusicFab(false);
-        if (phase === "pre") setMusicPrompt(true);
         if (withFallback) playOpeningChime();
         return false;
       });
@@ -2700,13 +2658,11 @@
         preLooper.pause();
         postLooper.pause();
         setMusicFab(false);
-        setMusicPrompt(false);
       } else {
         musicIntent = true;
         if (active.paused) {
           active.resume().then(() => {
             setMusicFab(true);
-            setMusicPrompt(false);
             removeMusicUnlock();
           }).catch(() => { playPhase(musicPhase, true); });
         } else {
@@ -2715,12 +2671,6 @@
       }
     });
 
-    if (musicPrompt) {
-      musicPrompt.addEventListener("click", () => {
-        musicIntent = true;
-        playPhase("pre", false);
-      });
-    }
 
     // =========================================================================
     // GATEFOLD OPEN / CLOSE + END-OF-PAGE EXPANDING ENVELOPE BUTTON
@@ -2741,7 +2691,6 @@
       closeTimer = null;
       if (heroEnd) heroEnd.classList.remove("visible");
       gate.classList.remove("closing", "thank-you");
-      setMusicPrompt(false);
       playPhase("post", true);
       gate.classList.add("armed");
       openTimer = setTimeout(() => {
