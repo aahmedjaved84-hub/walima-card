@@ -2748,21 +2748,72 @@
     window.addEventListener("touchstart", unlockMusic, true);
     window.addEventListener("keydown", unlockMusic, true);
 
-    // Warm up the long track immediately so the first tap on seal/ribbon starts it instantly
+    // AGGRESSIVE AUTOPLAY STRATEGY: Try everything to get music playing on load
     postLooper.warm();
 
-    // Start the long track on finger/mouse release over the seal or ribbon (most reliable
-    // moment for mobile browsers to allow audio), then the click opens the gate.
-    function primePostOnGesture(e) {
-      const t = e && e.target;
-      if (!t || !t.closest) return;
-      if (musicPhase !== "pre") return;
-      if (!t.closest("#openSealBtn") && !t.closest(".pearl-half")) return;
-      postLooper.warm();
-      if (musicIntent) playPhase("post", false);
+    function cancelPostPrime() {
+      if (musicPhase === "post" && !document.body.classList.contains("opened") && !gate.classList.contains("opening") && !openTimer) {
+        playPhase("pre", false);
+      }
     }
-    window.addEventListener("pointerup", primePostOnGesture, true);
-    window.addEventListener("touchend", primePostOnGesture, { capture: true, passive: true });
+
+    // PRIME: Try unmuted autoplay immediately on load (best effort)
+    function attemptAutoplay() {
+      if (musicPhase !== "pre" || musicPlaying || preLooper.playing) return;
+      playPhase("pre", false).then(started => {
+        if (!started) {
+          // If unmuted failed, try muted autoplay
+          preLooper.startMuted().catch(() => {});
+        }
+      });
+    }
+
+    // Try immediately
+    attemptAutoplay();
+
+    // Retry on page lifecycle events (some browsers allow autoplay after load)
+    window.addEventListener("load", attemptAutoplay);
+    window.addEventListener("pageshow", attemptAutoplay);
+    window.addEventListener("visibilitychange", () => { if (!document.hidden) attemptAutoplay(); });
+    
+    // Retry with delays
+    setTimeout(attemptAutoplay, 500);
+    setTimeout(attemptAutoplay, 1500);
+    setTimeout(attemptAutoplay, 3000);
+
+    // On FIRST user interaction: if autoplay was blocked, unmute and continue
+    function onFirstInteraction(e) {
+      if (musicPhase === "pre" && preLooper.playing && preLooper.muted) {
+        preLooper.unmute();
+        setMusicFab(true);
+        removeMusicUnlock();
+      }
+      // Also prime post music on seal/ribbon touch
+      const t = e && e.target;
+      if (t && t.closest && (t.closest("#openSealBtn") || t.closest(".pearl-half"))) {
+        if (musicIntent) playPhase("post", false);
+      }
+    }
+
+    function onFirstInteractionEnd(e) {
+      // Revert if tap was cancelled
+      if (musicPhase === "post" && !document.body.classList.contains("opened") && !gate.classList.contains("opening") && !openTimer) {
+        playPhase("pre", false);
+      }
+    }
+
+    // Remove old unlock listeners
+    window.removeEventListener("pointerdown", unlockMusic, true);
+    window.removeEventListener("touchstart", unlockMusic, true);
+    window.removeEventListener("keydown", unlockMusic, true);
+
+    // New unified interaction handler
+    window.addEventListener("pointerdown", onFirstInteraction, true);
+    window.addEventListener("pointerup", onFirstInteraction, true);
+    window.addEventListener("touchstart", onFirstInteraction, { capture: true, passive: true });
+    window.addEventListener("touchend", onFirstInteraction, { capture: true, passive: true });
+    window.addEventListener("pointercancel", onFirstInteractionEnd, true);
+    window.addEventListener("touchcancel", onFirstInteractionEnd, true);
 
     musicFab.addEventListener("click", () => {
       const active = musicPhase === "pre" ? preLooper : postLooper;
