@@ -184,13 +184,14 @@
       top: 0;
       bottom: 0;
       left: 50%;
-      width: 2px;
-      transform: translateX(-50%);
+      width: 300px;
+      transform: translateX(-50%) scaleX(0.01);
       background: linear-gradient(90deg, transparent, rgba(255, 248, 228, 0.85), rgba(230, 204, 160, 0.45), rgba(255, 248, 228, 0.85), transparent);
       filter: blur(18px);
       opacity: 0;
       z-index: 101;
       pointer-events: none;
+      will-change: transform, opacity;
     }
 
     /* Soft ambient warm glow on seal release (replaces stark ring ripple) */
@@ -332,6 +333,7 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.58),
         inset 0 -1px 0 rgba(111, 83, 39, 0.42);
       overflow: hidden;
+      cursor: pointer;
       will-change: transform, opacity;
       transform-style: preserve-3d;
     }
@@ -362,14 +364,16 @@
     .pearl-half::after {
       content: "";
       position: absolute;
-      inset: -15% auto -15% -45%;
+      inset: -15% auto -15% 0;
       width: 34%;
       background: linear-gradient(105deg, transparent 20%, rgba(255, 252, 244, 0.34) 50%, transparent 80%);
+      transform: translateX(-135%);
       animation: bandSheen 5.8s ease-in-out infinite;
+      will-change: transform;
     }
     @keyframes bandSheen {
-      0% { left: -45%; }
-      45%, 100% { left: 125%; }
+      0% { transform: translateX(-135%); }
+      45%, 100% { transform: translateX(370%); }
     }
 
     /* Antique Brass Wax Seal */
@@ -387,7 +391,23 @@
       padding: 0;
       will-change: transform, opacity;
       transition: transform 0.3s ease;
-      animation: sealBreath 4.2s ease-in-out infinite;
+    }
+    .wax-seal-btn::before {
+      content: "";
+      position: absolute;
+      inset: -18%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(246, 228, 190, 0.42) 0%, rgba(230, 204, 160, 0.16) 48%, transparent 72%);
+      opacity: 0.5;
+      transform: scale(0.95);
+      animation: sealGlow 4.2s ease-in-out infinite;
+      pointer-events: none;
+      z-index: -1;
+      will-change: transform, opacity;
+    }
+    @keyframes sealGlow {
+      0%, 100% { opacity: 0.3; transform: scale(0.95); }
+      50% { opacity: 0.78; transform: scale(1.08); }
     }
     .wax-seal-btn:active {
       transform: translate(-50%, -50%) scale(0.96);
@@ -398,10 +418,6 @@
       object-fit: contain;
       filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.52));
       pointer-events: none;
-    }
-    @keyframes sealBreath {
-      0%, 100% { filter: drop-shadow(0 0 0 rgba(230, 204, 160, 0)); }
-      50% { filter: drop-shadow(0 0 10px rgba(230, 204, 160, 0.28)); }
     }
 
     /* Minimal, smart, discreet "Tap" cue — zero bulky pill! */
@@ -472,9 +488,9 @@
       animation: seamFlare 1.7s ease-out 0.55s forwards;
     }
     @keyframes seamFlare {
-      0% { opacity: 0; width: 10px; }
-      35% { opacity: 0.9; width: 110px; }
-      100% { opacity: 0; width: 320px; }
+      0% { opacity: 0; transform: translateX(-50%) scaleX(0.03); }
+      35% { opacity: 0.9; transform: translateX(-50%) scaleX(0.38); }
+      100% { opacity: 0; transform: translateX(-50%) scaleX(1); }
     }
 
     /* ---------- CHOREOGRAPHY B: Gentle Untie & Silk Drop ---------- */
@@ -514,16 +530,20 @@
     }
 
     /* ---------- CHOREOGRAPHY C: Refined Silk Release & Gatefold ---------- */
+    .mode-c.armed .wax-seal-btn {
+      transform: translate(-50%, -50%) scale(0.94);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
     .mode-c.opening .wax-seal-btn {
-      animation: sealRelease 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: sealRelease 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes sealRelease {
-      0% { transform: translate(-50%, -50%) scale(1); opacity: 1; filter: brightness(1); }
-      32% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.95; filter: brightness(1.08); }
-      100% { transform: translate(-50%, -50%) scale(1.04); opacity: 0; filter: brightness(1.16) blur(2px); }
+      0% { transform: translate(-50%, -50%) scale(0.94); opacity: 1; filter: brightness(1); }
+      32% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.96; filter: brightness(1.08); }
+      100% { transform: translate(-50%, -50%) scale(1.05); opacity: 0; filter: brightness(1.16) blur(2px); }
     }
     .mode-c.opening .seal-ripple {
-      animation: bloomFade 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: bloomFade 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
     }
     @keyframes bloomFade {
       0% { opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
@@ -531,10 +551,10 @@
       100% { opacity: 0; transform: translate(-50%, -50%) scale(2.15); }
     }
     .mode-c.opening .pearl-half.left {
-      animation: silkGlideLeft 1.05s cubic-bezier(0.45, 0, 0.2, 1) 0.14s forwards;
+      animation: silkGlideLeft 1.2s cubic-bezier(0.45, 0, 0.2, 1) 0.24s forwards;
     }
     .mode-c.opening .pearl-half.right {
-      animation: silkGlideRight 1.05s cubic-bezier(0.45, 0, 0.2, 1) 0.14s forwards;
+      animation: silkGlideRight 1.2s cubic-bezier(0.45, 0, 0.2, 1) 0.24s forwards;
     }
     @keyframes silkGlideLeft {
       0% { transform: translateY(-50%) translateX(0); opacity: 1; }
@@ -547,20 +567,20 @@
       100% { transform: translateY(-50%) translateX(106%); opacity: 0; }
     }
     .mode-c.opening .gate-panel.left {
-      transition: transform 2.05s cubic-bezier(0.22, 1, 0.36, 1) 0.42s;
+      transition: transform 2.25s cubic-bezier(0.22, 1, 0.36, 1) 0.62s;
       transform: rotateY(-126deg);
     }
     .mode-c.opening .gate-panel.right {
-      transition: transform 2.05s cubic-bezier(0.22, 1, 0.36, 1) 0.42s;
+      transition: transform 2.25s cubic-bezier(0.22, 1, 0.36, 1) 0.62s;
       transform: rotateY(126deg);
     }
     .mode-c.opening .seam-light {
-      animation: seamWarmth 1.95s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+      animation: seamWarmth 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.56s forwards;
     }
     @keyframes seamWarmth {
-      0% { opacity: 0; width: 2px; }
-      32% { opacity: 0.58; width: 96px; }
-      100% { opacity: 0; width: 280px; }
+      0% { opacity: 0; transform: translateX(-50%) scaleX(0.01); }
+      32% { opacity: 0.58; transform: translateX(-50%) scaleX(0.34); }
+      100% { opacity: 0; transform: translateX(-50%) scaleX(1); }
     }
 
     /* =====================================================================
@@ -713,7 +733,7 @@
 
     .scroll-cue {
       position: absolute;
-      bottom: 30px;
+      bottom: 26px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 3;
@@ -721,19 +741,38 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      font-size: 9px;
-      letter-spacing: 0.36em;
+      gap: 1px;
+      padding: 9px 24px 7px 26px;
+      border-radius: 999px;
+      background: rgba(252, 250, 246, 0.74);
+      border: 1px solid rgba(169, 134, 80, 0.58);
+      box-shadow: 0 10px 24px rgba(52, 61, 44, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      font-family: "Montserrat", sans-serif;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.34em;
       text-transform: uppercase;
-      color: var(--brass-dark);
+      color: var(--sage-dark);
+      transition: transform 0.3s ease, background 0.3s ease;
+      animation: cuePulse 2.4s ease-in-out infinite;
+    }
+    .scroll-cue:hover {
+      background: rgba(252, 250, 246, 0.94);
+      transform: translateX(-50%) translateY(-2px);
     }
     .scroll-cue .chev {
-      font-size: 14px;
-      animation: bobDown 1.9s ease-in-out infinite;
+      font-size: 22px;
+      line-height: 1;
+      color: var(--brass-dark);
+      animation: bobDown 1.35s cubic-bezier(0.45, 0, 0.55, 1) infinite;
     }
     @keyframes bobDown {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(5px); }
+      0%, 100% { transform: translateY(-2px); opacity: 0.45; }
+      50% { transform: translateY(7px); opacity: 1; }
+    }
+    @keyframes cuePulse {
+      0%, 100% { box-shadow: 0 10px 24px rgba(52, 61, 44, 0.16), 0 0 0 0 rgba(169, 134, 80, 0), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+      50% { box-shadow: 0 10px 24px rgba(52, 61, 44, 0.18), 0 0 0 6px rgba(169, 134, 80, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
     }
 
     /* =====================================================================
@@ -1698,9 +1737,6 @@
   </style>
 </head>
 <body class="locked">
-  <!-- Optional user MP3 hook: just drop music.mp3 inside assets/ folder later! -->
-  <audio id="bgMusic" src="assets/music.mp3" loop preload="auto"></audio>
-
   <canvas id="fxCanvas"></canvas>
 
   <!-- Gatefold Opening Overlay (Locked to #3 Royal Snap) -->
@@ -1721,7 +1757,7 @@
     <div class="pearl-half right"></div>
 
     <button class="wax-seal-btn" id="openSealBtn" aria-label="Open invitation">
-      <img src="assets/wax_seal.png" alt="Antique brass wax seal" />
+      <img src="assets/wax_seal.webp" alt="Antique brass wax seal" decoding="async" />
     </button>
     <div class="tap-whisper">Tap</div>
 
@@ -1995,7 +2031,7 @@
         <div class="eyebrow">With Best Compliments From</div>
         <h2 class="sec-title">With Love</h2>
         <div class="hosts-list" id="hostsList"></div>
-        <img class="closing-seal" src="assets/wax_seal.png" alt="Wax seal emblem" />
+        <img class="closing-seal" src="assets/wax_seal.webp" alt="Wax seal emblem" loading="lazy" decoding="async" />
         <div class="footer-note">Your prayers &amp; presence are our greatest gift</div>
       </div>
       <div class="section-end reveal" aria-hidden="true">
@@ -2219,17 +2255,37 @@
     const canvas = document.getElementById("fxCanvas");
     const ctx = canvas.getContext("2d");
     const particles = [];
+    const MAX_DPR = 1.75;
 
     function sizeCanvas() {
       const r = canvas.getBoundingClientRect();
-      canvas.width = r.width * window.devicePixelRatio;
-      canvas.height = r.height * window.devicePixelRatio;
-      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      canvas.width = Math.max(1, Math.round(r.width * dpr));
+      canvas.height = Math.max(1, Math.round(r.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     sizeCanvas();
     window.addEventListener("resize", sizeCanvas);
 
-    function burstSparkles(count = 36, lateral = false) {
+    function makeSparkSprite(rgb) {
+      const c = document.createElement("canvas");
+      const size = 48;
+      c.width = size;
+      c.height = size;
+      const g = c.getContext("2d");
+      const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      grad.addColorStop(0, "rgba(255, 252, 242, 1)");
+      grad.addColorStop(0.25, "rgba(" + rgb + ", 0.95)");
+      grad.addColorStop(0.6, "rgba(" + rgb + ", 0.32)");
+      grad.addColorStop(1, "rgba(" + rgb + ", 0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, size, size);
+      return c;
+    }
+    const sparkGold = makeSparkSprite("230, 204, 160");
+    const sparkLight = makeSparkSprite("255, 246, 226");
+
+    function burstSparkles(count = 30, lateral = false) {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       for (let i = 0; i < count; i++) {
@@ -2245,13 +2301,13 @@
           r: 0.65 + Math.random() * 1.35,
           life: 0.45 + Math.random() * 0.45,
           decay: 0.0045 + Math.random() * 0.006,
-          color: Math.random() > 0.35 ? "#e6cca0" : "#faf3e3",
+          sprite: Math.random() > 0.35 ? sparkGold : sparkLight,
         });
       }
     }
 
     function ambientMote() {
-      if (!document.body.classList.contains("opened") || particles.length > 34) return;
+      if (!document.body.classList.contains("opened") || particles.length > 22) return;
       const w = canvas.clientWidth;
       particles.push({
         x: Math.random() * w,
@@ -2261,16 +2317,25 @@
         r: 0.6 + Math.random() * 1.1,
         life: 0.55,
         decay: 0.0014,
-        color: Math.random() > 0.45 ? "#dfc28c" : "#fdf8ed",
+        sprite: Math.random() > 0.45 ? sparkGold : sparkLight,
       });
     }
 
+    let canvasDirty = false;
     function loopFX() {
+      if (!particles.length) {
+        if (canvasDirty) {
+          ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+          canvasDirty = false;
+        }
+        requestAnimationFrame(loopFX);
+        return;
+      }
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
-      ctx.clearRect(0, 0, w, h);
+      canvasDirty = true;
       if (Math.random() < 0.065) ambientMote();
-
+      ctx.clearRect(0, 0, w, h);
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx;
@@ -2282,27 +2347,206 @@
           particles.splice(i, 1);
           continue;
         }
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.shadowBlur = 4;
-        ctx.shadowColor = "rgba(230, 204, 160, 0.7)";
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        const sz = p.r * 7.5;
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        ctx.drawImage(p.sprite, p.x - sz / 2, p.y - sz / 2, sz, sz);
       }
+      ctx.globalAlpha = 1;
       requestAnimationFrame(loopFX);
     }
     loopFX();
 
     // =========================================================================
-    // AUDIO HOOK (uses assets/music.mp3 when added, soft chime fallback now)
+    // MUSIC — pre-ribbon short cut (faded loop) -> long cut after ribbon tap
     // =========================================================================
-    const bgMusic = document.getElementById("bgMusic");
+    const PRE_MUSIC_SRC = encodeURI("assets/music-cut.mp3");
+    const POST_MUSIC_SRC = encodeURI("assets/music-cut (1).mp3");
     const musicFab = document.getElementById("musicFab");
     let musicPlaying = false;
-    let musicStarting = false;
+
+    function clampVol(v) { return Math.max(0, Math.min(1, v)); }
+
+    function createLooper(src, crossfadeSec, fadeInSec, deferSrc) {
+      const a = new Audio();
+      const b = new Audio();
+      a.preload = "auto";
+      b.preload = "auto";
+      a.volume = 0;
+      b.volume = 0;
+      let cur = a;
+      let next = b;
+      let warmed = false;
+      let state = "idle"; // idle | playing | paused | stopping
+      let rafId = 0;
+      let cross = null;
+      let stop = null;
+      let fadeIn = null;
+
+      function warmUp() {
+        if (warmed) return;
+        warmed = true;
+        a.src = src;
+      }
+      function ensureNext() {
+        if (!next.src) next.src = src;
+      }
+      function kick() {
+        if (!rafId && (state === "playing" || state === "stopping")) rafId = requestAnimationFrame(tick);
+      }
+      function startCrossfade() {
+        ensureNext();
+        try {
+          next.pause();
+          next.currentTime = 0;
+          next.volume = 0;
+        } catch (e) {}
+        const p = next.play();
+        if (p && p.catch) p.catch(() => {});
+        cross = { start: performance.now(), dur: Math.max(0.2, Math.min(crossfadeSec, (cur.duration || crossfadeSec * 2) / 2)) };
+      }
+
+      function tick() {
+        rafId = 0;
+        const t = performance.now();
+        if (state === "stopping" && stop) {
+          const k = Math.min(1, (t - stop.start) / stop.dur);
+          cur.volume = clampVol(stop.curFrom * (1 - k));
+          next.volume = clampVol(stop.nextFrom * (1 - k));
+          if (k >= 1) {
+            a.pause();
+            b.pause();
+            try { a.currentTime = 0; b.currentTime = 0; } catch (e) {}
+            a.volume = 0;
+            b.volume = 0;
+            cur = a;
+            next = b;
+            cross = null;
+            stop = null;
+            fadeIn = null;
+            state = "idle";
+            return;
+          }
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+        if (state !== "playing") return;
+
+        if (cross) {
+          const k = Math.min(1, (t - cross.start) / cross.dur);
+          const e = k * k * (3 - 2 * k);
+          cur.volume = clampVol(1 - e);
+          next.volume = clampVol(e);
+          if (k >= 1) {
+            cur.pause();
+            try { cur.currentTime = 0; } catch (e) {}
+            cur.volume = 0;
+            const tmp = cur;
+            cur = next;
+            next = tmp;
+            cross = null;
+          }
+        } else {
+          let env = 1;
+          if (fadeIn) {
+            env = Math.min(1, (t - fadeIn.start) / fadeIn.dur);
+            if (env >= 1) fadeIn = null;
+          }
+          cur.volume = clampVol(env);
+          next.volume = 0;
+          const d = cur.duration;
+          if (isFinite(d) && d > 0.4 && d - cur.currentTime <= crossfadeSec) {
+            startCrossfade();
+          }
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function handleEnded() {
+        if (state !== "playing" || cross) return;
+        startCrossfade();
+        kick();
+      }
+      a.addEventListener("ended", handleEnded);
+      b.addEventListener("ended", handleEnded);
+
+      function start() {
+        if (state === "playing") { kick(); return Promise.resolve(); }
+        if (state === "paused") return resume();
+        warmUp();
+        state = "playing";
+        cross = null;
+        stop = null;
+        cur = a;
+        next = b;
+        a.volume = 0;
+        b.volume = 0;
+        try { a.currentTime = 0; } catch (e) {}
+        fadeIn = { start: performance.now(), dur: fadeInSec * 1000 };
+        let p;
+        try { p = a.play(); } catch (e) { p = Promise.reject(e); }
+        kick();
+        return p && p.then ? p : Promise.resolve();
+      }
+      function pause() {
+        if (state !== "playing" && state !== "stopping") return;
+        state = "paused";
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        a.pause();
+        b.pause();
+        cross = null;
+        fadeIn = null;
+        stop = null;
+        next.volume = 0;
+      }
+      function resume() {
+        if (state !== "paused") return Promise.resolve();
+        state = "playing";
+        fadeIn = { start: performance.now(), dur: Math.min(fadeInSec, 0.4) * 1000 };
+        let p;
+        try { p = cur.play(); } catch (e) { p = Promise.reject(e); }
+        kick();
+        return p && p.then ? p : Promise.resolve();
+      }
+      function stopFn(fadeOutSec = 0.4) {
+        if (state === "idle" || state === "stopping") return;
+        if (state === "paused") {
+          a.pause();
+          b.pause();
+          try { a.currentTime = 0; b.currentTime = 0; } catch (e) {}
+          a.volume = 0;
+          b.volume = 0;
+          cur = a;
+          next = b;
+          cross = null;
+          fadeIn = null;
+          stop = null;
+          state = "idle";
+          return;
+        }
+        stop = {
+          start: performance.now(),
+          dur: Math.max(60, fadeOutSec * 1000),
+          curFrom: cur.volume,
+          nextFrom: cross ? next.volume : 0,
+        };
+        state = "stopping";
+        cross = null;
+        fadeIn = null;
+        kick();
+      }
+
+      if (!deferSrc) warmUp();
+
+      return {
+        get playing() { return state === "playing"; },
+        get paused() { return state === "paused"; },
+        start: start,
+        pause: pause,
+        resume: resume,
+        stop: stopFn,
+        warm: warmUp,
+      };
+    }
 
     function playOpeningChime() {
       try {
@@ -2326,51 +2570,86 @@
       } catch (e) {}
     }
 
-    function onMusicStarted() {
-      musicPlaying = true;
-      musicFab.classList.add("playing");
+    const preLooper = createLooper(PRE_MUSIC_SRC, 1.8, 0.7, false);
+    const postLooper = createLooper(POST_MUSIC_SRC, 2.0, 0.5, true);
+    let musicPhase = "pre";
+    let musicIntent = true;
+    let currentLooper = null;
+
+    function setMusicFab(on) {
+      musicPlaying = on;
+      musicFab.classList.toggle("playing", on);
+    }
+
+    function removeMusicUnlock() {
       window.removeEventListener("pointerdown", unlockMusic, true);
       window.removeEventListener("touchstart", unlockMusic, true);
       window.removeEventListener("keydown", unlockMusic, true);
     }
 
-    function startMusic(withFallback) {
-      if (musicPlaying || musicStarting) return;
-      musicStarting = true;
-      let p;
-      try { p = bgMusic.play(); } catch (e) { p = null; }
-      if (p && typeof p.then === "function") {
-        p.then(() => {
-          musicStarting = false;
-          onMusicStarted();
-        }).catch(() => {
-          musicStarting = false;
-          if (withFallback) playOpeningChime();
-        });
-      } else {
-        musicStarting = false;
-        onMusicStarted();
+    function playPhase(phase, withFallback) {
+      musicPhase = phase;
+      const next = phase === "pre" ? preLooper : postLooper;
+      const other = phase === "pre" ? postLooper : preLooper;
+      if (!musicIntent) {
+        next.stop(0.3);
+        other.stop(0.3);
+        currentLooper = null;
+        setMusicFab(false);
+        return Promise.resolve(false);
       }
+      other.stop(phase === "post" ? 0.4 : 0.3);
+      currentLooper = next;
+      return next.start().then(() => {
+        setMusicFab(true);
+        removeMusicUnlock();
+        return true;
+      }).catch(() => {
+        setMusicFab(false);
+        if (withFallback) playOpeningChime();
+        return false;
+      });
     }
 
     function unlockMusic(e) {
-      if (e && e.type === "pointerdown" && e.target && e.target.closest && e.target.closest("#musicFab")) return;
-      startMusic(false);
+      const t = e && e.target;
+      if (t && t.closest && (t.closest("#musicFab") || t.closest("#openSealBtn"))) return;
+      postLooper.warm();
+      if (musicPhase !== "pre") return;
+      playPhase("pre", false);
     }
 
-    // Try autoplay immediately; if the browser blocks it, start on the very first tap/key
-    startMusic(false);
+    // Try to start the pre-ribbon loop immediately; if the browser blocks autoplay,
+    // it starts on the first tap/key that is not the seal itself.
+    playPhase("pre", false);
     window.addEventListener("pointerdown", unlockMusic, true);
     window.addEventListener("touchstart", unlockMusic, true);
     window.addEventListener("keydown", unlockMusic, true);
 
+    // Warm up the long track in the background so the switch on ribbon tap is instant
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(() => postLooper.warm(), { timeout: 2500 });
+    } else {
+      setTimeout(() => postLooper.warm(), 1500);
+    }
+
     musicFab.addEventListener("click", () => {
+      const active = musicPhase === "pre" ? preLooper : postLooper;
       if (musicPlaying) {
-        bgMusic.pause();
-        musicPlaying = false;
-        musicFab.classList.remove("playing");
+        musicIntent = false;
+        preLooper.pause();
+        postLooper.pause();
+        setMusicFab(false);
       } else {
-        startMusic(true);
+        musicIntent = true;
+        if (active.paused) {
+          active.resume().then(() => {
+            setMusicFab(true);
+            removeMusicUnlock();
+          }).catch(() => { playPhase(musicPhase, true); });
+        } else {
+          playPhase(musicPhase, true);
+        }
       }
     });
 
@@ -2382,43 +2661,52 @@
     const replayFab = document.getElementById("replayFab");
     let finishTimer = null;
     let closeTimer = null;
+    let openTimer = null;
+    let closingActive = false;
     const heroEnd = document.querySelector(".hero-end");
 
     function openGate() {
-      if (gate.classList.contains("opening")) return;
+      if (gate.classList.contains("opening") || closingActive || openTimer) return;
       clearTimeout(finishTimer);
       clearTimeout(closeTimer);
       closeTimer = null;
       if (heroEnd) heroEnd.classList.remove("visible");
-      startMusic(true);
       gate.classList.remove("closing", "thank-you");
-      void gate.offsetWidth;
-      burstSparkles(38, true);
-      gate.classList.add("opening");
-      document.body.classList.add("opened");
-
-      finishTimer = setTimeout(() => {
-        if (gate.classList.contains("opening")) {
-          gate.classList.add("done");
-          document.body.classList.remove("locked");
-          if (heroEnd) heroEnd.classList.add("visible");
-        }
-      }, 2550);
+      playPhase("post", true);
+      gate.classList.add("armed");
+      openTimer = setTimeout(() => {
+        openTimer = null;
+        gate.classList.remove("armed");
+        void gate.offsetWidth;
+        burstSparkles(28, true);
+        gate.classList.add("opening");
+        document.body.classList.add("opened");
+        finishTimer = setTimeout(() => {
+          if (gate.classList.contains("opening")) {
+            gate.classList.add("done");
+            document.body.classList.remove("locked");
+            if (heroEnd) heroEnd.classList.add("visible");
+          }
+        }, 3000);
+      }, 300);
     }
 
     function closeEnvelopeWithThanks() {
-      if (gate.classList.contains("closing")) return;
+      if (closingActive || openTimer) return;
       clearTimeout(finishTimer);
       clearTimeout(closeTimer);
+      closingActive = true;
       replayFab.classList.remove("expanded");
-      gate.classList.remove("done", "opening");
+      gate.classList.remove("done", "opening", "armed");
       document.body.classList.add("locked");
       void gate.offsetWidth;
       gate.classList.add("closing", "thank-you");
+      playPhase("pre", false);
       playOpeningChime();
-      burstSparkles(22, false);
+      burstSparkles(18, false);
       closeTimer = setTimeout(() => {
         closeTimer = null;
+        closingActive = false;
         window.scrollTo({ top: 0, behavior: "instant" });
         document.body.classList.remove("opened");
         if (heroEnd) heroEnd.classList.remove("visible");
@@ -2426,18 +2714,64 @@
     }
 
     openSealBtn.addEventListener("click", openGate);
+    document.querySelectorAll(".pearl-half").forEach((el) => el.addEventListener("click", openGate));
     replayFab.addEventListener("click", closeEnvelopeWithThanks);
 
     // Auto-expand "Close the Envelope" horizontally when reaching the bottom
-    window.addEventListener("scroll", () => {
-      if (!document.body.classList.contains("opened")) return;
-      const distToBottom = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
-      if (distToBottom < 260) {
-        replayFab.classList.add("expanded");
-      } else {
-        replayFab.classList.remove("expanded");
+    let scrollTicking = false;
+    let snapTimer = null;
+    let snapLockUntil = 0;
+    let lastScrollY = window.scrollY;
+    let scrollDir = 0;
+
+    function assistSnap() {
+      if (!document.body.classList.contains("opened") || document.body.classList.contains("locked")) return;
+      if (performance.now() < snapLockUntil || scrollDir === 0) return;
+      const y = window.scrollY;
+      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const threshold = Math.round(window.innerHeight * 0.12);
+      let best = null;
+      document.querySelectorAll(".hero-section, .section").forEach((el) => {
+        const top = Math.round(el.getBoundingClientRect().top + window.scrollY);
+        if (top <= 0 || top > max) return;
+        if (scrollDir > 0 ? top <= y : top >= y) return;
+        const d = Math.abs(top - y);
+        if (d > 0 && d <= threshold && (best === null || d < Math.abs(best - y))) best = top;
+      });
+      if (best !== null) {
+        snapLockUntil = performance.now() + 900;
+        window.scrollTo({ top: best, behavior: "smooth" });
       }
+    }
+
+    window.addEventListener("scroll", () => {
+      const y = window.scrollY;
+      if (y !== lastScrollY) {
+        scrollDir = y > lastScrollY ? 1 : -1;
+        lastScrollY = y;
+      }
+      if (!scrollTicking) {
+        scrollTicking = true;
+        requestAnimationFrame(() => {
+          scrollTicking = false;
+          if (!document.body.classList.contains("opened")) return;
+          const distToBottom = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+          replayFab.classList.toggle("expanded", distToBottom < 260);
+        });
+      }
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(assistSnap, 160);
     }, { passive: true });
+
+    // Smooth scroll cue
+    const scrollCue = document.querySelector(".scroll-cue");
+    if (scrollCue) {
+      scrollCue.addEventListener("click", (e) => {
+        e.preventDefault();
+        const target = document.getElementById("couple");
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
   </script>
 </body>
 </html>
