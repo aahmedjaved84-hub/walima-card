@@ -733,7 +733,7 @@
 
     .scroll-cue {
       position: absolute;
-      bottom: 26px;
+      bottom: 30px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 3;
@@ -741,33 +741,28 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 1px;
-      padding: 9px 24px 7px 26px;
+      gap: 2px;
+      padding: 8px 20px 6px 23px;
       border-radius: 999px;
-      background: rgba(252, 250, 246, 0.74);
-      border: 1px solid rgba(169, 134, 80, 0.58);
-      box-shadow: 0 10px 24px rgba(52, 61, 44, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      background: rgba(252, 250, 246, 0.66);
+      border: 1px solid rgba(169, 134, 80, 0.45);
+      box-shadow: 0 6px 18px rgba(52, 61, 44, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.75);
       font-family: "Montserrat", sans-serif;
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 600;
-      letter-spacing: 0.34em;
+      letter-spacing: 0.3em;
       text-transform: uppercase;
       color: var(--sage-dark);
-      transition: transform 0.3s ease, background 0.3s ease;
+      transition: background 0.3s ease, transform 0.3s ease;
     }
     .scroll-cue:hover {
-      background: rgba(252, 250, 246, 0.94);
+      background: rgba(252, 250, 246, 0.9);
       transform: translateX(-50%) translateY(-2px);
     }
     .scroll-cue .chev {
-      font-size: 20px;
+      font-size: 17px;
       line-height: 1;
       color: var(--brass-dark);
-      animation: bobDown 1.7s ease-in-out infinite;
-    }
-    @keyframes bobDown {
-      0%, 100% { transform: translateY(0); opacity: 0.55; }
-      50% { transform: translateY(6px); opacity: 1; }
     }
 
     /* =====================================================================
@@ -2376,6 +2371,13 @@
       let cross = null;
       let stop = null;
       let fadeIn = null;
+      let mutedMode = false;
+
+      function setMuted(on) {
+        mutedMode = !!on;
+        a.muted = mutedMode;
+        b.muted = mutedMode;
+      }
 
       function warmUp() {
         if (warmed) return;
@@ -2486,11 +2488,16 @@
       }
       function start() {
         if (state === "playing") {
-          if (!cur.paused) { kick(); return Promise.resolve(); }
+          if (!cur.paused) {
+            if (mutedMode) setMuted(false);
+            kick();
+            return Promise.resolve();
+          }
           resetAfterBlockedPlay();
         }
         if (state === "paused") return resume();
         warmUp();
+        setMuted(false);
         state = "playing";
         cross = null;
         stop = null;
@@ -2516,8 +2523,33 @@
         stop = null;
         next.volume = 0;
       }
+      function startMuted() {
+        if (state === "playing") {
+          if (!cur.paused) { setMuted(true); kick(); return Promise.resolve(); }
+          resetAfterBlockedPlay();
+        }
+        warmUp();
+        setMuted(true);
+        state = "playing";
+        cross = null;
+        stop = null;
+        cur = a;
+        next = b;
+        a.volume = 0;
+        b.volume = 0;
+        try { a.currentTime = 0; } catch (e) {}
+        fadeIn = { start: performance.now(), dur: fadeInSec * 1000 };
+        let p;
+        try { p = a.play(); } catch (e) { p = Promise.reject(e); }
+        kick();
+        return guardPlay(p, a);
+      }
+      function unmute() {
+        setMuted(false);
+      }
       function resume() {
         if (state !== "paused") return Promise.resolve();
+        setMuted(false);
         state = "playing";
         fadeIn = { start: performance.now(), dur: Math.min(fadeInSec, 0.4) * 1000 };
         let p;
@@ -2558,7 +2590,10 @@
       return {
         get playing() { return state === "playing"; },
         get paused() { return state === "paused"; },
+        get muted() { return mutedMode; },
         start: start,
+        startMuted: startMuted,
+        unmute: unmute,
         pause: pause,
         resume: resume,
         stop: stopFn,
@@ -2624,6 +2659,9 @@
         return true;
       }).catch(() => {
         setMusicFab(false);
+        if (phase === "pre") {
+          next.startMuted().catch(() => {});
+        }
         if (withFallback) playOpeningChime();
         return false;
       });
@@ -2634,12 +2672,28 @@
       if (t && t.closest && (t.closest("#musicFab") || t.closest("#openSealBtn"))) return;
       postLooper.warm();
       if (musicPhase !== "pre") return;
+      if (preLooper.playing && preLooper.muted) {
+        preLooper.unmute();
+        setMusicFab(true);
+        removeMusicUnlock();
+        return;
+      }
       playPhase("pre", false);
     }
 
-    // Try to start the pre-ribbon loop immediately; if the browser blocks autoplay,
-    // it starts on the first tap/key that is not the seal itself.
+    function retryPreAutoplay() {
+      if (musicPhase !== "pre" || !musicIntent || musicPlaying) return;
+      if (preLooper.playing) return;
+      playPhase("pre", false);
+    }
+
+    // Try to start the pre-ribbon loop immediately; retry once the page is fully
+    // loaded (muted pre-roll is allowed by browsers; a tap then just unmutes it).
     playPhase("pre", false);
+    window.addEventListener("load", retryPreAutoplay);
+    window.addEventListener("pageshow", retryPreAutoplay);
+    setTimeout(retryPreAutoplay, 700);
+    setTimeout(retryPreAutoplay, 2200);
     window.addEventListener("pointerdown", unlockMusic, true);
     window.addEventListener("touchstart", unlockMusic, true);
     window.addEventListener("keydown", unlockMusic, true);
