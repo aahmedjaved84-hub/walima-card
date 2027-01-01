@@ -133,25 +133,31 @@
       width: 100%;
       max-width: 440px;
       min-height: 100vh;
+      min-height: 100dvh;
       background: var(--alabaster);
       box-shadow: 0 0 80px rgba(0, 0, 0, 0.55);
       overflow-x: hidden;
     }
 
-    /* Lock body scroll while gatefold is closed */
+    /* Lock page scroll while gatefold is closed (html + body for iOS) */
+    html.locked,
     body.locked {
       overflow: hidden;
+      overscroll-behavior: none;
+    }
+    body.locked {
       height: 100vh;
+      height: 100dvh;
     }
 
     /* Ambient floating dust canvas */
     #fxCanvas {
       position: fixed;
       top: 0;
+      bottom: 0;
       left: 50%;
       transform: translateX(-50%);
       width: min(440px, 100vw);
-      height: 100vh;
       pointer-events: none;
       z-index: 120;
     }
@@ -162,10 +168,10 @@
     .gate-overlay {
       position: fixed;
       top: 0;
+      bottom: 0;
       left: 50%;
       transform: translateX(-50%);
       width: min(440px, 100vw);
-      height: 100vh;
       z-index: 100;
       perspective: 1600px;
       overflow: hidden;
@@ -589,6 +595,7 @@
     .hero-section {
       position: relative;
       min-height: 100vh;
+      min-height: 100svh;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1724,6 +1731,41 @@
       margin-top: 28px;
       width: 205px;
     }
+
+    /* ---------- Responsive refinements for phones ---------- */
+    @media (max-height: 720px) {
+      .gate-header { top: 62px; }
+      .gate-bismillah { font-size: 23px; }
+      .gate-walima-urdu { font-size: 21px; }
+      .gate-walima-eng { font-size: 12px; }
+      .wax-seal-btn { width: 94px; height: 94px; }
+      .tap-whisper { top: calc(52% + 62px); }
+      .gate-thanks { bottom: 48px; }
+      .pearl-half { height: 60px; }
+      .hero-section { padding: 70px 34px 92px; }
+    }
+    @media (max-height: 600px) {
+      .gate-header { top: 38px; }
+      .gate-bismillah { font-size: 19px; }
+      .gate-walima-urdu { font-size: 18px; line-height: 1.75; }
+      .gate-walima-eng { font-size: 10.5px; }
+      .gate-ornament { margin: 3px auto 5px; }
+      .wax-seal-btn { width: 84px; height: 84px; }
+      .tap-whisper { top: calc(52% + 56px); font-size: 12.5px; }
+      .pearl-half { height: 54px; }
+      .hero-section { padding: 58px 30px 86px; }
+      .hero-bismillah { font-size: 25px; }
+      .hero-walima-urdu { font-size: 29px; }
+      .hero-verse { font-size: 12.5px; }
+    }
+    @media (max-width: 370px) {
+      .hero-section { padding: 76px 26px 94px; }
+      .hero-bismillah { font-size: 26px; }
+      .hero-walima-urdu { font-size: 30px; }
+      .gate-bismillah { font-size: 23px; }
+      .gate-walima-urdu { font-size: 21px; }
+      .section { padding: 56px 20px; }
+    }
   </style>
 </head>
 <body class="locked">
@@ -2060,6 +2102,8 @@
   <div class="toast" id="toast">Copied to clipboard</div>
 
   <script>
+    document.documentElement.classList.add("locked");
+
     // =========================================================================
     // EASY CONFIG — Update your real Walima details right here!
     // =========================================================================
@@ -2359,10 +2403,12 @@
     function createLooper(src, crossfadeSec, fadeInSec, deferSrc) {
       const a = new Audio();
       const b = new Audio();
-      a.preload = "auto";
-      b.preload = "auto";
-      a.volume = 0;
-      b.volume = 0;
+      [a, b].forEach((el) => {
+        el.preload = "auto";
+        el.volume = 0;
+        el.setAttribute("playsinline", "");
+        el.setAttribute("webkit-playsinline", "");
+      });
       let cur = a;
       let next = b;
       let warmed = false;
@@ -2383,9 +2429,13 @@
         if (warmed) return;
         warmed = true;
         a.src = src;
+        try { a.load(); } catch (e) {}
       }
       function ensureNext() {
-        if (!next.src) next.src = src;
+        if (!next.src) {
+          next.src = src;
+          try { next.load(); } catch (e) {}
+        }
       }
       function kick() {
         if (!rafId && (state === "playing" || state === "stopping")) rafId = requestAnimationFrame(tick);
@@ -2668,9 +2718,9 @@
     }
 
     function unlockMusic(e) {
+      postLooper.warm();
       const t = e && e.target;
       if (t && t.closest && (t.closest("#musicFab") || t.closest("#openSealBtn"))) return;
-      postLooper.warm();
       if (musicPhase !== "pre") return;
       if (preLooper.playing && preLooper.muted) {
         preLooper.unmute();
@@ -2698,12 +2748,21 @@
     window.addEventListener("touchstart", unlockMusic, true);
     window.addEventListener("keydown", unlockMusic, true);
 
-    // Warm up the long track in the background so the switch on ribbon tap is instant
-    if ("requestIdleCallback" in window) {
-      requestIdleCallback(() => postLooper.warm(), { timeout: 2500 });
-    } else {
-      setTimeout(() => postLooper.warm(), 1500);
+    // Warm up the long track immediately so the first tap on seal/ribbon starts it instantly
+    postLooper.warm();
+
+    // Start the long track on finger/mouse release over the seal or ribbon (most reliable
+    // moment for mobile browsers to allow audio), then the click opens the gate.
+    function primePostOnGesture(e) {
+      const t = e && e.target;
+      if (!t || !t.closest) return;
+      if (musicPhase !== "pre") return;
+      if (!t.closest("#openSealBtn") && !t.closest(".pearl-half")) return;
+      postLooper.warm();
+      if (musicIntent) playPhase("post", false);
     }
+    window.addEventListener("pointerup", primePostOnGesture, true);
+    window.addEventListener("touchend", primePostOnGesture, { capture: true, passive: true });
 
     musicFab.addEventListener("click", () => {
       const active = musicPhase === "pre" ? preLooper : postLooper;
@@ -2755,12 +2814,13 @@
         gate.classList.add("opening");
         document.body.classList.add("opened");
         finishTimer = setTimeout(() => {
-          if (gate.classList.contains("opening")) {
-            gate.classList.add("done");
-            document.body.classList.remove("locked");
-            if (heroEnd) heroEnd.classList.add("visible");
-          }
-        }, 3000);
+        if (gate.classList.contains("opening")) {
+          gate.classList.add("done");
+          document.body.classList.remove("locked");
+          document.documentElement.classList.remove("locked");
+          if (heroEnd) heroEnd.classList.add("visible");
+        }
+      }, 3000);
       }, 300);
     }
 
@@ -2772,6 +2832,7 @@
       replayFab.classList.remove("expanded");
       gate.classList.remove("done", "opening", "armed");
       document.body.classList.add("locked");
+      document.documentElement.classList.add("locked");
       void gate.offsetWidth;
       gate.classList.add("closing", "thank-you");
       playPhase("pre", false);
