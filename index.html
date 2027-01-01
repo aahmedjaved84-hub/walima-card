@@ -441,6 +441,39 @@
       50% { opacity: 0.85; }
     }
 
+    .gate-music-prompt {
+      position: absolute;
+      left: 50%;
+      bottom: 42px;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 116;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(230, 204, 160, 0.6);
+      background: rgba(24, 28, 21, 0.62);
+      color: #f4e2bc;
+      font-family: "Montserrat", sans-serif;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease, background 0.3s ease;
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
+    .gate-music-prompt.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .gate-music-prompt:hover { background: rgba(24, 28, 21, 0.82); }
+
     .gate-overlay.opening .tap-whisper { opacity: 0; animation: none; }
     .gate-overlay.opening .gate-header { opacity: 0; transform: translateY(-6px); transition: opacity 0.65s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
 
@@ -754,25 +787,20 @@
       text-transform: uppercase;
       color: var(--sage-dark);
       transition: transform 0.3s ease, background 0.3s ease;
-      animation: cuePulse 2.4s ease-in-out infinite;
     }
     .scroll-cue:hover {
       background: rgba(252, 250, 246, 0.94);
       transform: translateX(-50%) translateY(-2px);
     }
     .scroll-cue .chev {
-      font-size: 22px;
+      font-size: 20px;
       line-height: 1;
       color: var(--brass-dark);
-      animation: bobDown 1.35s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      animation: bobDown 1.7s ease-in-out infinite;
     }
     @keyframes bobDown {
-      0%, 100% { transform: translateY(-2px); opacity: 0.45; }
-      50% { transform: translateY(7px); opacity: 1; }
-    }
-    @keyframes cuePulse {
-      0%, 100% { box-shadow: 0 10px 24px rgba(52, 61, 44, 0.16), 0 0 0 0 rgba(169, 134, 80, 0), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
-      50% { box-shadow: 0 10px 24px rgba(52, 61, 44, 0.18), 0 0 0 6px rgba(169, 134, 80, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+      0%, 100% { transform: translateY(0); opacity: 0.55; }
+      50% { transform: translateY(6px); opacity: 1; }
     }
 
     /* =====================================================================
@@ -1760,6 +1788,7 @@
       <img src="assets/wax_seal.webp" alt="Antique brass wax seal" decoding="async" />
     </button>
     <div class="tap-whisper">Tap</div>
+    <button class="gate-music-prompt" id="gateMusicPrompt" type="button">&#9834; Tap to play music</button>
 
     <div class="gate-thanks">
       <div class="ty-urdu">شکریہ</div>
@@ -2469,8 +2498,31 @@
       a.addEventListener("ended", handleEnded);
       b.addEventListener("ended", handleEnded);
 
+      function resetAfterBlockedPlay() {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        state = "idle";
+        cross = null;
+        fadeIn = null;
+        stop = null;
+        cur = a;
+        next = b;
+        a.volume = 0;
+        b.volume = 0;
+      }
+      function guardPlay(p, target) {
+        return (p && p.then ? p : Promise.resolve()).then(
+          () => undefined,
+          (err) => {
+            if (target && target.paused) resetAfterBlockedPlay();
+            throw err;
+          }
+        );
+      }
       function start() {
-        if (state === "playing") { kick(); return Promise.resolve(); }
+        if (state === "playing") {
+          if (!cur.paused) { kick(); return Promise.resolve(); }
+          resetAfterBlockedPlay();
+        }
         if (state === "paused") return resume();
         warmUp();
         state = "playing";
@@ -2485,7 +2537,7 @@
         let p;
         try { p = a.play(); } catch (e) { p = Promise.reject(e); }
         kick();
-        return p && p.then ? p : Promise.resolve();
+        return guardPlay(p, a);
       }
       function pause() {
         if (state !== "playing" && state !== "stopping") return;
@@ -2505,7 +2557,7 @@
         let p;
         try { p = cur.play(); } catch (e) { p = Promise.reject(e); }
         kick();
-        return p && p.then ? p : Promise.resolve();
+        return guardPlay(p, cur);
       }
       function stopFn(fadeOutSec = 0.4) {
         if (state === "idle" || state === "stopping") return;
@@ -2576,6 +2628,11 @@
     let musicIntent = true;
     let currentLooper = null;
 
+    const musicPrompt = document.getElementById("gateMusicPrompt");
+    function setMusicPrompt(on) {
+      if (musicPrompt) musicPrompt.classList.toggle("show", !!on);
+    }
+
     function setMusicFab(on) {
       musicPlaying = on;
       musicFab.classList.toggle("playing", on);
@@ -2596,16 +2653,19 @@
         other.stop(0.3);
         currentLooper = null;
         setMusicFab(false);
+        setMusicPrompt(false);
         return Promise.resolve(false);
       }
       other.stop(phase === "post" ? 0.4 : 0.3);
       currentLooper = next;
       return next.start().then(() => {
         setMusicFab(true);
+        setMusicPrompt(false);
         removeMusicUnlock();
         return true;
       }).catch(() => {
         setMusicFab(false);
+        if (phase === "pre") setMusicPrompt(true);
         if (withFallback) playOpeningChime();
         return false;
       });
@@ -2640,11 +2700,13 @@
         preLooper.pause();
         postLooper.pause();
         setMusicFab(false);
+        setMusicPrompt(false);
       } else {
         musicIntent = true;
         if (active.paused) {
           active.resume().then(() => {
             setMusicFab(true);
+            setMusicPrompt(false);
             removeMusicUnlock();
           }).catch(() => { playPhase(musicPhase, true); });
         } else {
@@ -2652,6 +2714,13 @@
         }
       }
     });
+
+    if (musicPrompt) {
+      musicPrompt.addEventListener("click", () => {
+        musicIntent = true;
+        playPhase("pre", false);
+      });
+    }
 
     // =========================================================================
     // GATEFOLD OPEN / CLOSE + END-OF-PAGE EXPANDING ENVELOPE BUTTON
@@ -2672,6 +2741,7 @@
       closeTimer = null;
       if (heroEnd) heroEnd.classList.remove("visible");
       gate.classList.remove("closing", "thank-you");
+      setMusicPrompt(false);
       playPhase("post", true);
       gate.classList.add("armed");
       openTimer = setTimeout(() => {
@@ -2719,48 +2789,15 @@
 
     // Auto-expand "Close the Envelope" horizontally when reaching the bottom
     let scrollTicking = false;
-    let snapTimer = null;
-    let snapLockUntil = 0;
-    let lastScrollY = window.scrollY;
-    let scrollDir = 0;
-
-    function assistSnap() {
-      if (!document.body.classList.contains("opened") || document.body.classList.contains("locked")) return;
-      if (performance.now() < snapLockUntil || scrollDir === 0) return;
-      const y = window.scrollY;
-      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const threshold = Math.round(window.innerHeight * 0.12);
-      let best = null;
-      document.querySelectorAll(".hero-section, .section").forEach((el) => {
-        const top = Math.round(el.getBoundingClientRect().top + window.scrollY);
-        if (top <= 0 || top > max) return;
-        if (scrollDir > 0 ? top <= y : top >= y) return;
-        const d = Math.abs(top - y);
-        if (d > 0 && d <= threshold && (best === null || d < Math.abs(best - y))) best = top;
-      });
-      if (best !== null) {
-        snapLockUntil = performance.now() + 900;
-        window.scrollTo({ top: best, behavior: "smooth" });
-      }
-    }
-
     window.addEventListener("scroll", () => {
-      const y = window.scrollY;
-      if (y !== lastScrollY) {
-        scrollDir = y > lastScrollY ? 1 : -1;
-        lastScrollY = y;
-      }
-      if (!scrollTicking) {
-        scrollTicking = true;
-        requestAnimationFrame(() => {
-          scrollTicking = false;
-          if (!document.body.classList.contains("opened")) return;
-          const distToBottom = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
-          replayFab.classList.toggle("expanded", distToBottom < 260);
-        });
-      }
-      clearTimeout(snapTimer);
-      snapTimer = setTimeout(assistSnap, 160);
+      if (scrollTicking) return;
+      scrollTicking = true;
+      requestAnimationFrame(() => {
+        scrollTicking = false;
+        if (!document.body.classList.contains("opened")) return;
+        const distToBottom = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+        replayFab.classList.toggle("expanded", distToBottom < 260);
+      });
     }, { passive: true });
 
     // Smooth scroll cue
